@@ -7,6 +7,8 @@ on:
       - "index.html"
       - "package.json"
       - "capacitor.config.json"
+      - "tailwind.config.js"
+      - "src/**"
       - ".github/workflows/build-android-apk.yml"
 
 permissions:
@@ -23,7 +25,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -34,7 +35,7 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Prepare web app
+      - name: Build fully offline web assets
         run: npm run build:web
 
       - name: Generate Android project
