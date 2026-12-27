@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build:web": "mkdir -p www/assets www/vendor && tailwindcss -i ./src/input.css -o ./www/assets/app.css --minify && cp index.html www/index.html && sed -i 's#https://cdn.tailwindcss.com#./assets/app.css#; s#https://cdn.jsdelivr.net/npm/chart.js#./vendor/chart.umd.js#; s#https://unpkg.com/lucide@latest#./vendor/lucide.js#' www/index.html && sed -i '/fonts.googleapis.com/d; /fonts.gstatic.com/d' www/index.html && cp node_modules/chart.js/dist/chart.umd.js www/vendor/chart.umd.js && cp node_modules/lucide/dist/umd/lucide.js www/vendor/lucide.js",
+    "build:web": "mkdir -p www/assets www/vendor && tailwindcss -i ./src/input.css -o ./www/assets/app.css --minify && cp index.html www/index.html && sed -i 's#<script src="https://cdn.tailwindcss.com"></script>#<link rel="stylesheet" href="./assets/app.css">#; s#https://cdn.jsdelivr.net/npm/chart.js#./vendor/chart.umd.js#; s#https://unpkg.com/lucide@latest#./vendor/lucide.js#' www/index.html && sed -i '/fonts.googleapis.com/d; /fonts.gstatic.com/d' www/index.html && cp node_modules/chart.js/dist/chart.umd.js www/vendor/chart.umd.js && cp node_modules/lucide/dist/umd/lucide.js www/vendor/lucide.js",
     "android:sync": "npm run build:web && cap sync android"
   },
   "dependencies": {
