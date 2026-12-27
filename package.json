@@ -2,16 +2,18 @@
   "name": "expense-tracker-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Android wrapper for Expense Tracker",
   "scripts": {
-    "build:web": "mkdir -p www && cp index.html www/index.html",
+    "build:web": "mkdir -p www/assets www/vendor && tailwindcss -i ./src/input.css -o ./www/assets/app.css --minify && cp index.html www/index.html && cp node_modules/chart.js/dist/chart.umd.js www/vendor/chart.umd.js && cp node_modules/lucide/dist/umd/lucide.js www/vendor/lucide.js",
     "android:sync": "npm run build:web && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.1",
-    "@capacitor/core": "^6.2.1"
+    "@capacitor/core": "^6.2.1",
+    "chart.js": "^4.4.7",
+    "lucide": "^0.468.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.1"
+    "@capacitor/cli": "^6.2.1",
+    "tailwindcss": "^3.4.17"
   }
 }
