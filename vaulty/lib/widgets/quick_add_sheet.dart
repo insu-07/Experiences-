@@ -20,11 +20,12 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       Center(child:Container(width:42,height:4,decoration:BoxDecoration(color:Theme.of(context).dividerColor,borderRadius:BorderRadius.circular(4)))),
       const SizedBox(height:18),const Text('Quick add',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
       const SizedBox(height:14),
-      Wrap(spacing:7,children:[for(final t in ['expense','income','goal','debt']) ChoiceChip(label:Text({'expense':'Expense','income':'Income','goal':'Goal deposit','debt':'Debt / Loan'}[t]!),selected:_type==t,onSelected:(_)=>setState(() {_type=t;_category=t=='goal'&&p.goals.isNotEmpty?p.goals.first.id:t=='debt'?'payable':t=='income'?'Salary':'Food';}))]),
+      Wrap(spacing:7,children:[for(final t in ['expense','income','goal','debt']) ChoiceChip(label:Text({'expense':'Expense','income':'Income','goal':'Goal deposit','debt':'Debt / Loan'}[t]!),selected:_type==t,onSelected:(_)=>setState(() {_type=t;_category=t=='goal'&&p.goals.isNotEmpty?p.goals.first.id:t=='debt'?'Payable':t=='income'?'Salary':'Food';}))]),
       const SizedBox(height:12),
       TextFormField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Amount (₹)',prefixText:'₹ '),validator:(v)=>double.tryParse(v??'')==null||double.parse(v!)<=0?'Enter a valid amount':null),
       const SizedBox(height:10),
-      if(_type=='goal' && p.goals.isNotEmpty) DropdownButtonFormField<String>(value:_category,decoration:const InputDecoration(labelText:'Savings goal'),items:p.goals.map((g)=>DropdownMenuItem(value:g.id,child:Text(g.name))).toList(),onChanged:(v)=>setState(()=>_category=v??p.goals.first.id))
+      if(_type=='goal' && p.goals.isEmpty) const Text('Create a savings goal first in the Goals tab.')
+      else if(_type=='goal' && p.goals.isNotEmpty) DropdownButtonFormField<String>(value:_category,decoration:const InputDecoration(labelText:'Savings goal'),items:p.goals.map((g)=>DropdownMenuItem(value:g.id,child:Text(g.name))).toList(),onChanged:(v)=>setState(()=>_category=v??p.goals.first.id))
       else if(_type!='debt') DropdownButtonFormField<String>(value:_category,decoration:const InputDecoration(labelText:'Category'),items:categories.map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),onChanged:(v)=>setState(()=>_category=v??categories.first)),
       if(_type=='debt') DropdownButtonFormField<String>(value:_category,decoration:const InputDecoration(labelText:'Debt type'),items:['Payable','Receivable'].map((c)=>DropdownMenuItem(value:c,child:Text(c))).toList(),onChanged:(v)=>setState(()=>_category=v??'Payable')),
       const SizedBox(height:10),
@@ -36,7 +37,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       const SizedBox(height:12),
       SizedBox(width:double.infinity,child:FilledButton(onPressed:(){
         if(!_form.currentState!.validate())return;final amount=double.parse(_amount.text);
-        if(_type=='goal'){p.deposit(_category,amount);}
+        if(_type=='goal'){if(p.goals.isEmpty)return;p.deposit(_category,amount);}
         else if(_type=='debt'){p.addDebt({'name':_note.text.trim().isEmpty?'Debt / Loan':_note.text.trim(),'amount':amount,'kind':_category.toLowerCase(),'due':_date.toIso8601String(),'status':'open'});}
         else{p.addTransaction(type:_type,amount:amount,category:_category,date:_date,note:_note.text.trim(),account:_account);}
         Navigator.pop(context);
