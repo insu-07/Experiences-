@@ -353,7 +353,69 @@ class _MainShellState extends State<MainShell>{
  Widget heading(String title,String action,VoidCallback? cb)=>Padding(padding:const EdgeInsets.only(top:14,bottom:6),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),if(action.isNotEmpty)TextButton(onPressed:cb,child:Text(action))]));
  Widget empty(String title,String sub,IconData icon)=>Padding(padding:const EdgeInsets.all(20),child:Column(children:[Icon(icon,size:32,color:Theme.of(context).hintColor),Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),Text(sub,textAlign:TextAlign.center,style:TextStyle(color:Theme.of(context).hintColor,fontSize:12))]));
  Widget transactionTile(FinanceTransaction t,VaultyProvider p){final inc=t.type=='income';return Card(child:ListTile(leading:Icon(inc?Icons.south_west:Icons.north_east,color:inc?Colors.green:Colors.red),title:Text(t.note.isEmpty?t.category:t.note),subtitle:Text(t.category+' · '+shortDate(t.date)),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text((inc?'+':'−')+money(t.amount),style:TextStyle(color:inc?Colors.green:Colors.red,fontWeight:FontWeight.w800)),PopupMenuButton<String>(onSelected:(v){if(v=='delete'){final old=p.removeTransaction(t.id);if(old!=null)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:const Text('Deleted'),duration:const Duration(seconds:5),action:SnackBarAction(label:'UNDO',onPressed:()=>p.restoreTransaction(old))));}else editTransaction(t,p);},itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Edit')),PopupMenuItem(value:'delete',child:Text('Delete'))])])));}
- Widget goalTile(SavingsGoal g,VaultyProvider p){final days=g.deadline.difference(DateTime.now()).inDays.clamp(1,99999);final rem=(g.target-g.saved).clamp(0,double.infinity);final day=rem/days;final progress=g.target<=0?0.0:(g.saved/g.target).clamp(0.0,1.0).toDouble();return card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(g.name,style:const TextStyle(fontWeight:FontWeight.w900)),LinearProgressIndicator(value:progress),Text(money(g.saved)+' / '+money(g.target)),Text('Save '+money(day)+' daily · '+money(day*30)+' monthly'),Row(children:[FilledButton.tonal(onPressed:()=>deposit(g,p),child:const Text('Add funds')),TextButton(onPressed:()=>tasks(g,p),child:const Text('Checklist'))])]));}
+ Widget goalTile(SavingsGoal g,VaultyProvider p) {
+  final days = g.deadline.difference(DateTime.now()).inDays.clamp(1, 99999);
+  final remaining = (g.target - g.saved).clamp(0, double.infinity);
+  final daily = remaining / days;
+  final progress = g.target <= 0 ? 0.0 : (g.saved / g.target).clamp(0.0, 1.0).toDouble();
+  final autoPercent = p.goalAllocationPercentages[g.id] ?? 0;
+  return card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [
+      Expanded(child: Text(g.name, style: const TextStyle(fontWeight: FontWeight.w900))),
+      PopupMenuButton<String>(
+        tooltip: 'Goal options',
+        onSelected: (value) { if (value == 'delete') deleteGoal(g, p); },
+        itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_outline, color: Colors.red), SizedBox(width: 8), Text('Delete goal')]))],
+      ),
+    ]),
+    LinearProgressIndicator(value: progress),
+    Text(money(g.saved) + ' / ' + money(g.target)),
+    Text('Save ' + money(daily) + ' daily · ' + money(daily * 30) + ' monthly'),
+    if (autoPercent > 0)
+      Text('Automatic income saving: ${autoPercent.toStringAsFixed(autoPercent % 1 == 0 ? 0 : 1)}%', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.w600, fontSize: 12))
+    else
+      Text('Automatic income saving is off', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12)),
+    Wrap(spacing: 6, children: [
+      FilledButton.tonal(onPressed: () => deposit(g, p), child: const Text('Add funds')),
+      OutlinedButton(onPressed: () => setGoalAllocation(g, p), child: const Text('Auto-save %')),
+      TextButton(onPressed: () => tasks(g, p), child: const Text('Checklist')),
+    ]),
+  ]));
+ }
+ Future<void> setGoalAllocation(SavingsGoal g, VaultyProvider p) async {
+  final current = p.goalAllocationPercentages[g.id] ?? 0;
+  final controller = TextEditingController(text: current.toString());
+  final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+    title: Text('Auto-save to ${g.name}'),
+    content: TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: const InputDecoration(labelText: 'Percentage of each income', suffixText: '%', helperText: 'Enter 0 to turn this off. Total across all goals cannot exceed 100%.'),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+      FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Save')),
+    ],
+  )) ?? false;
+  if (ok) {
+    final percent = double.tryParse(controller.text.trim());
+    if (percent == null || percent < 0 || percent > 100 || !p.setGoalAllocation(g.id, percent)) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid percentage. Combined goal allocations must be 100% or less.')));
+    }
+  }
+  controller.dispose();
+ }
+ Future<void> deleteGoal(SavingsGoal g, VaultyProvider p) async {
+  final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+    title: const Text('Delete this goal?'),
+    content: Text('Delete "${g.name}" and its saved goal record? This cannot be undone.'),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+      FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+    ],
+  )) ?? false;
+  if (ok) p.deleteGoal(g.id);
+ }
  Widget debtTile(Map<String,dynamic> d,VaultyProvider p)=>Card(child:ListTile(title:Text(d['name'].toString()),subtitle:Text(d['kind'].toString()+' · Due '+shortDate(parseDate(d['due']))+' · '+d['status'].toString()),trailing:d['status']=='paid'?const Icon(Icons.check_circle,color:Colors.green):TextButton(onPressed:()=>p.markDebtPaid(d['id'].toString()),child:Text(money((d['amount'] as num).toDouble())+' · Paid'))));
  Widget simpleTile(Map<String,dynamic> a)=>Card(child:ListTile(title:Text(a['name'].toString()),subtitle:Text(a['type'].toString()),trailing:Text(money(((a['value']??a['balance']??0) as num).toDouble()))));
  Future<bool> amountDialog(String title,TextEditingController c)async=>await showDialog<bool>(context:context,builder:(x)=>AlertDialog(title:Text(title),content:TextField(controller:c,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Amount (₹)')),actions:[TextButton(onPressed:()=>Navigator.pop(x,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(x,true),child:const Text('Save'))]))??false;
