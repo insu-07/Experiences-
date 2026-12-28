@@ -212,7 +212,7 @@ class _MainShellState extends State<MainShell>{
    ],
   );
  }
- Widget goalsTab(VaultyProvider p) Widget goalsTab(VaultyProvider p)=>ListView(padding:const EdgeInsets.all(16),children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('Savings goals',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),FilledButton(onPressed:()=>addGoal(p),child:const Text('New goal'))]),if(p.goals.isEmpty)empty('No goals created','Set a target and deadline.',Icons.flag_outlined)else...p.goals.map((g)=>goalTile(g,p))]);
+ Widget goalsTab(VaultyProvider p)=>ListView(padding:const EdgeInsets.all(16),children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('Savings goals',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),FilledButton(onPressed:()=>addGoal(p),child:const Text('New goal'))]),if(p.goals.isEmpty)empty('No goals created','Set a target and deadline.',Icons.flag_outlined)else...p.goals.map((g)=>goalTile(g,p))]);
  Widget stats(VaultyProvider p) {
   final sums = <String, double>{};
   for (final t in p.transactions.where((t) => t.type == 'expense')) {
@@ -348,7 +348,7 @@ class _MainShellState extends State<MainShell>{
    ),
   ],
  );
- Widget metric(String label,String value) Widget metric(String label,String value)=>card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:TextStyle(color:Theme.of(context).hintColor,fontSize:10)),FittedBox(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13)))]));
+ Widget metric(String label,String value)=>card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:TextStyle(color:Theme.of(context).hintColor,fontSize:10)),FittedBox(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13)))]));
  Widget card(Widget child)=>Card(child:Padding(padding:const EdgeInsets.all(14),child:child));
  Widget heading(String title,String action,VoidCallback? cb)=>Padding(padding:const EdgeInsets.only(top:14,bottom:6),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),if(action.isNotEmpty)TextButton(onPressed:cb,child:Text(action))]));
  Widget empty(String title,String sub,IconData icon)=>Padding(padding:const EdgeInsets.all(20),child:Column(children:[Icon(icon,size:32,color:Theme.of(context).hintColor),Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),Text(sub,textAlign:TextAlign.center,style:TextStyle(color:Theme.of(context).hintColor,fontSize:12))]));
