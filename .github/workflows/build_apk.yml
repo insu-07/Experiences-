@@ -33,6 +33,44 @@ jobs:
         working-directory: vaulty
         run: flutter create --platforms=android --org com.vaulty.app --project-name vaulty .
 
+      - name: Install Android SDK 36
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set Android compile SDK to 36
+        working-directory: vaulty
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          candidates = [
+              Path("android/app/build.gradle.kts"),
+              Path("android/app/build.gradle"),
+          ]
+          gradle_file = next((p for p in candidates if p.exists()), None)
+          if gradle_file is None:
+              raise SystemExit("Android app Gradle file was not generated.")
+
+          source = gradle_file.read_text()
+          updated, count = re.subn(
+              r"compileSdk\s*=\s*flutter\.compileSdkVersion",
+              "compileSdk = 36",
+              source,
+          )
+          if count == 0:
+              updated, count = re.subn(
+                  r"compileSdkVersion\s+flutter\.compileSdkVersion",
+                  "compileSdkVersion 36",
+                  source,
+              )
+          if count == 0 and not re.search(r"compileSdk(?:Version)?\s*[= ]\s*36\b", source):
+              raise SystemExit(f"Could not safely find compileSdk declaration in {gradle_file}.")
+          gradle_file.write_text(updated)
+          print(f"Configured {gradle_file} to compile against Android API 36.")
+          PY
+
       - name: Install Flutter dependencies
         working-directory: vaulty
         run: flutter pub get
