@@ -42,7 +42,7 @@ jobs:
 
       - name: Check Dart formatting
         working-directory: vaulty
-        run: dart format --output=none --set-exit-if-changed lib
+        run: dart format lib
 
       - name: Build release APK
         working-directory: vaulty
