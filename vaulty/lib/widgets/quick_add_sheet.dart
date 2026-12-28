@@ -22,7 +22,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   Widget build(BuildContext context){
     final p=context.read<VaultyProvider>();
     final categories=_type=='income'?['Salary','Freelance','Business','Other']:['Travel','Food','Bills','Shopping','Health','Entertainment','Other'];
-    if ((_type == 'income' || _type == 'expense') && !categories.contains(_category)) {\n      _category = categories.first;\n    }
+    if ((_type == 'income' || _type == 'expense') && !categories.contains(_category)) {
+      _category = categories.first;
+    }
     return SafeArea(child: Padding(padding: EdgeInsets.fromLTRB(20,12,20,MediaQuery.of(context).viewInsets.bottom+18),child: Form(key:_form,child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
       Center(child:Container(width:42,height:4,decoration:BoxDecoration(color:Theme.of(context).dividerColor,borderRadius:BorderRadius.circular(4)))),
       const SizedBox(height:18),const Text('Quick add',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
