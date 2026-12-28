@@ -92,6 +92,33 @@ jobs:
         working-directory: vaulty
         run: flutter pub get
 
+      - name: Align Android plugin compile SDK versions
+        working-directory: vaulty
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          cache = Path.home() / ".pub-cache" / "hosted"
+          pattern = re.compile(
+              r"(?m)^(\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?)(?:flutter\\.compileSdkVersion|\\d+)(\\s*)$"
+          )
+          changed = []
+          for gradle_file in cache.glob("**/android/build.gradle*"):
+              source = gradle_file.read_text(errors="ignore")
+              updated, count = pattern.subn(r"\\g<1>36\\g<2>", source)
+              if count:
+                  gradle_file.write_text(updated)
+                  changed.append(str(gradle_file))
+
+          file_picker = [p for p in changed if "/file_picker-" in p]
+          if not file_picker:
+              raise SystemExit("file_picker Android Gradle compileSdk was not found or updated.")
+          print("Updated Android plugin compileSdk declarations to API 36:")
+          print("\\n".join(changed))
+          PY
+
       - name: Check Dart formatting
         working-directory: vaulty
         run: dart format lib
