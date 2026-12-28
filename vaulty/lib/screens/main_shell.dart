@@ -21,44 +21,198 @@ class _MainShellState extends State<MainShell>{
  final searchCtrl=TextEditingController();
  @override void dispose(){searchCtrl.dispose();super.dispose();}
  void add()=>showModalBottomSheet(context:context,isScrollControlled:true,backgroundColor:Theme.of(context).scaffoldBackgroundColor,builder:(_)=>const QuickAddSheet());
- @override Widget build(BuildContext context){
-  final p=context.watch<VaultyProvider>();
-  return Scaffold(appBar:AppBar(title:const Text('Vaulty',style:TextStyle(fontWeight:FontWeight.w900)),actions:[IconButton(onPressed:add,icon:const Icon(Icons.add_circle_outline))]),
-   body:IndexedStack(index:tab,children:[home(p),moneyTab(p),goalsTab(p),stats(p),more(p)]),
-   floatingActionButton:FloatingActionButton(onPressed:add,child:const Icon(Icons.add)),
-   floatingActionButtonLocation:FloatingActionButtonLocation.centerDocked,
-   bottomNavigationBar:BottomAppBar(shape:const CircularNotchedRectangle(),child:Row(children:[nav(0,Icons.home,'Home'),nav(1,Icons.swap_horiz,'Money'),const SizedBox(width:44),nav(2,Icons.flag,'Goals'),nav(3,Icons.insights,'Stats'),nav(4,Icons.grid_view,'More')])));
+ @override
+ Widget build(BuildContext context) {
+  final p = context.watch<VaultyProvider>();
+  return Scaffold(
+   appBar: AppBar(
+    title: const Text('Vaulty', style: TextStyle(fontWeight: FontWeight.w800)),
+    actions: [
+     IconButton(
+      tooltip: 'Add transaction',
+      onPressed: add,
+      icon: const Icon(Icons.add_rounded),
+     ),
+     const SizedBox(width: 4),
+    ],
+   ),
+   body: IndexedStack(
+    index: tab,
+    children: [home(p), moneyTab(p), goalsTab(p), more(p)],
+   ),
+   floatingActionButton: FloatingActionButton(
+    onPressed: add,
+    tooltip: 'Quick add',
+    child: const Icon(Icons.add_rounded),
+   ),
+   bottomNavigationBar: NavigationBar(
+    selectedIndex: tab,
+    onDestinationSelected: (value) => setState(() => tab = value),
+    destinations: const [
+     NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+     NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Money'),
+     NavigationDestination(icon: Icon(Icons.flag_outlined), selectedIcon: Icon(Icons.flag), label: 'Goals'),
+     NavigationDestination(icon: Icon(Icons.more_horiz), selectedIcon: Icon(Icons.more), label: 'More'),
+    ],
+   ),
+  );
  }
- Widget nav(int i,IconData icon,String label)=>Expanded(child:InkWell(onTap:()=>setState(()=>tab=i),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:tab==i?Theme.of(context).colorScheme.primary:Theme.of(context).hintColor),Text(label,style:TextStyle(fontSize:10,color:tab==i?Theme.of(context).colorScheme.primary:Theme.of(context).hintColor))])));
- Widget home(VaultyProvider p){
-  final n=DateTime.now();final xs=p.transactions.where((t)=>t.date.year==n.year&&t.date.month==n.month);
-  final spent=xs.where((t)=>t.type=='expense').fold<double>(0,(a,t)=>a+t.amount);
-  return ListView(padding:const EdgeInsets.all(16),children:[
-   Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF102B49),Color(0xFF087E70),Color(0xFF19A98C)]),borderRadius:BorderRadius.circular(24)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Net balance',style:TextStyle(color:Colors.white70)),Text(money(p.income-p.expenses),style:const TextStyle(color:Colors.white,fontSize:30,fontWeight:FontWeight.w900)),const Text('Income minus expenses',style:TextStyle(color:Colors.white70))])),
-   Row(children:[Expanded(child:metric('Savings',money(p.savings))),Expanded(child:metric('Debt',money(p.debtTotal))),Expanded(child:metric('Net worth',money(p.netWorth)))]),
-   heading('Monthly budget','Edit',()=>budget(p)),card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Spent '+money(spent)),const SizedBox(height:8),LinearProgressIndicator(value:p.budget<=0?0:(spent/p.budget).clamp(0.0,1.0).toDouble()),Text(p.budget<=0?'Set a budget to track spending.':spent>p.budget?'Over budget by '+money(spent-p.budget):money(p.budget-spent)+' remaining')])),
-   heading('Active goals','All',()=>setState(()=>tab=2)),if(p.goals.isEmpty)empty('No savings goals','Create a goal to get started.',Icons.flag_outlined)else...p.goals.take(3).map((g)=>goalTile(g,p)),
-   heading('Recent activity','View all',()=>setState(()=>tab=1)),if(p.transactions.isEmpty)empty('No transactions','Tap + to add your first entry.',Icons.receipt_long)else...p.transactions.take(5).map((t)=>transactionTile(t,p))
-  ]);
+ Widget home(VaultyProvider p) {
+  final now = DateTime.now();
+  final monthItems = p.transactions.where((t) =>
+   t.date.year == now.year && t.date.month == now.month).toList();
+  final monthIncome = monthItems.where((t) => t.type == 'income')
+   .fold<double>(0, (sum, t) => sum + t.amount);
+  final monthSpent = monthItems.where((t) => t.type == 'expense')
+   .fold<double>(0, (sum, t) => sum + t.amount);
+
+  return ListView(
+   padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+   children: [
+    Text(
+     'Your money, made simple.',
+     style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13),
+    ),
+    const SizedBox(height: 14),
+    Container(
+     width: double.infinity,
+     padding: const EdgeInsets.all(22),
+     decoration: BoxDecoration(
+      gradient: const LinearGradient(
+       begin: Alignment.topLeft,
+       end: Alignment.bottomRight,
+       colors: [Color(0xFF123B45), Color(0xFF087E70)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+     ),
+     child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+       const Text('Net balance', style: TextStyle(color: Colors.white70)),
+       const SizedBox(height: 8),
+       Text(
+        money(p.income - p.expenses),
+        style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
+       ),
+       const SizedBox(height: 4),
+       const Text('Total income minus expenses', style: TextStyle(color: Colors.white70, fontSize: 12)),
+      ],
+     ),
+    ),
+    const SizedBox(height: 12),
+    Row(
+     children: [
+      Expanded(child: card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+       const Icon(Icons.south_west_rounded, color: Colors.green),
+       const SizedBox(height: 8),
+       const Text('Income', style: TextStyle(fontSize: 12)),
+       const SizedBox(height: 3),
+       FittedBox(child: Text(money(monthIncome), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+       const Text('This month', style: TextStyle(fontSize: 10, color: Colors.grey)),
+      ]))),
+      const SizedBox(width: 10),
+      Expanded(child: card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+       const Icon(Icons.north_east_rounded, color: Colors.redAccent),
+       const SizedBox(height: 8),
+       const Text('Spent', style: TextStyle(fontSize: 12)),
+       const SizedBox(height: 3),
+       FittedBox(child: Text(money(monthSpent), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+       const Text('This month', style: TextStyle(fontSize: 10, color: Colors.grey)),
+      ]))),
+     ],
+    ),
+    heading('Monthly budget', 'Edit', () => budget(p)),
+    card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+     Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      const Text('Spent so far'),
+      Text(money(monthSpent), style: const TextStyle(fontWeight: FontWeight.w700)),
+     ]),
+     const SizedBox(height: 10),
+     ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: LinearProgressIndicator(
+       minHeight: 8,
+       value: p.budget <= 0 ? 0 : (monthSpent / p.budget).clamp(0.0, 1.0).toDouble(),
+      ),
+     ),
+     const SizedBox(height: 8),
+     Text(
+      p.budget <= 0
+       ? 'Set a monthly budget to keep track.'
+       : monthSpent > p.budget
+        ? 'Over budget by ${money(monthSpent - p.budget)}'
+        : '${money(p.budget - monthSpent)} left this month',
+      style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12),
+     ),
+    ])),
+    heading('Recent activity', 'See all', () => setState(() => tab = 1)),
+    if (p.transactions.isEmpty)
+     empty('Nothing here yet', 'Add your first income or expense.', Icons.receipt_long_outlined)
+    else
+     ...p.transactions.take(4).map((t) => transactionTile(t, p)),
+    if (p.goals.isNotEmpty) ...[
+     heading('Savings goals', 'View all', () => setState(() => tab = 2)),
+     ...p.goals.take(2).map((g) => goalTile(g, p)),
+    ],
+   ],
+  );
  }
- Widget moneyTab(VaultyProvider p){
-  final xs=p.transactions.where((t){final ok=filter=='All'||(filter=='Income'&&t.type=='income')||(filter=='Expenses'&&t.type=='expense');return ok&&(t.category+' '+t.note+' '+t.account).toLowerCase().contains(search.toLowerCase())&&(category=='All'||category==t.category);}).toList();
-  return ListView(padding:const EdgeInsets.all(16),children:[
-   const Text('Money',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),
-   Wrap(spacing:5,children:['All','Income','Expenses','Debts & Loans'].map((v)=>ChoiceChip(label:Text(v),selected:filter==v,onSelected:(_)=>setState(()=>filter=v))).toList()),
-   if(filter=='Debts & Loans')...[
-    FilledButton.icon(onPressed:()=>addDebt(p),icon:const Icon(Icons.add),label:const Text('Add debt / loan')),
-    if(p.debts.isEmpty)empty('No debts or loans','Payables and receivables appear here.',Icons.handshake_outlined),
-    ...p.debts.map((d)=>debtTile(d,p))
-   ]else...[
-    TextField(controller:searchCtrl,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search transactions'),onChanged:(v)=>setState(()=>search=v)),
-    SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:['All',...{for(final t in p.transactions)t.category}].map((v)=>Padding(padding:const EdgeInsets.only(right:5),child:ChoiceChip(label:Text(v),selected:category==v,onSelected:(_)=>setState(()=>category=v)))).toList())),
-    if(xs.isEmpty)empty('Nothing here yet','Add an income or expense using +.',Icons.receipt_long)else...xs.map((t)=>transactionTile(t,p)),
-    heading('Categories','Add',()=>addCategory(p)),Wrap(spacing:5,children:[...['Travel','Food','Bills','Shopping','Health','Entertainment','Other','Salary','Freelance','Business'].map((c)=>Chip(label:Text(c))),...p.categories.map((c)=>Chip(label:Text(c['name'].toString())))])
-   ]
-  ]);
+ Widget moneyTab(VaultyProvider p) {
+  final items = p.transactions.where((t) {
+   final typeMatches = filter == 'All' ||
+    (filter == 'Income' && t.type == 'income') ||
+    (filter == 'Expenses' && t.type == 'expense');
+   final text = '${t.category} ${t.note} ${t.account}'.toLowerCase();
+   return typeMatches && text.contains(search.toLowerCase());
+  }).toList();
+
+  return ListView(
+   padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+   children: [
+    const Text('Transactions', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+    const SizedBox(height: 4),
+    Text('All your income and spending in one place.', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12)),
+    const SizedBox(height: 14),
+    TextField(
+     controller: searchCtrl,
+     decoration: const InputDecoration(
+      prefixIcon: Icon(Icons.search),
+      hintText: 'Search transactions',
+     ),
+     onChanged: (value) => setState(() => search = value),
+    ),
+    const SizedBox(height: 10),
+    Wrap(
+     spacing: 8,
+     children: ['All', 'Income', 'Expenses', 'Debts & Loans'].map((value) =>
+      ChoiceChip(
+       label: Text(value),
+       selected: filter == value,
+       onSelected: (_) => setState(() => filter = value),
+      ),
+     ).toList(),
+    ),
+    const SizedBox(height: 8),
+    if (filter == 'Debts & Loans') ...[
+     Align(
+      alignment: Alignment.centerLeft,
+      child: FilledButton.tonalIcon(
+       onPressed: () => addDebt(p),
+       icon: const Icon(Icons.add),
+       label: const Text('Add debt or loan'),
+      ),
+     ),
+     if (p.debts.isEmpty)
+      empty('No debts or loans', 'Your records will appear here.', Icons.handshake_outlined),
+     ...p.debts.map((d) => debtTile(d, p)),
+    ] else if (items.isEmpty)
+     empty('No transactions found', 'Try another search or add a new entry.', Icons.receipt_long_outlined)
+    else
+     ...items.map((t) => transactionTile(t, p)),
+   ],
+  );
  }
- Widget goalsTab(VaultyProvider p)=>ListView(padding:const EdgeInsets.all(16),children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('Savings goals',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),FilledButton(onPressed:()=>addGoal(p),child:const Text('New goal'))]),if(p.goals.isEmpty)empty('No goals created','Set a target and deadline.',Icons.flag_outlined)else...p.goals.map((g)=>goalTile(g,p))]);
+ Widget goalsTab(VaultyProvider p) Widget goalsTab(VaultyProvider p)=>ListView(padding:const EdgeInsets.all(16),children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('Savings goals',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),FilledButton(onPressed:()=>addGoal(p),child:const Text('New goal'))]),if(p.goals.isEmpty)empty('No goals created','Set a target and deadline.',Icons.flag_outlined)else...p.goals.map((g)=>goalTile(g,p))]);
  Widget stats(VaultyProvider p) {
   final sums = <String, double>{};
   for (final t in p.transactions.where((t) => t.type == 'expense')) {
@@ -124,8 +278,77 @@ class _MainShellState extends State<MainShell>{
     ],
   );
  }
- Widget more(VaultyProvider p)=>ListView(padding:const EdgeInsets.all(16),children:[const Text('More',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),heading('Accounts & wallets','Add',()=>addSimple(p,'Account')),...p.accounts.map(simpleTile),heading('Investments','Add',()=>addSimple(p,'Investment')),...p.investments.map(simpleTile),heading('Bills & subscriptions','Add',()=>addSimple(p,'Bill')),...p.bills.map(simpleTile),card(Column(children:[SwitchListTile(title:const Text('Dark appearance'),value:p.darkMode,onChanged:(_)=>p.toggleTheme()),ListTile(leading:const Icon(Icons.ios_share),title:const Text('Export JSON backup'),onTap:()=>exportBackup(p)),ListTile(leading:const Icon(Icons.file_open),title:const Text('Import JSON backup'),onTap:()=>importBackup(p)),ListTile(leading:const Icon(Icons.delete_forever,color:Colors.red),title:const Text('Clear all data',style:TextStyle(color:Colors.red)),onTap:()=>clearData(p))]))]);
- Widget metric(String label,String value)=>card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:TextStyle(color:Theme.of(context).hintColor,fontSize:10)),FittedBox(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13)))]));
+ Widget more(VaultyProvider p) => ListView(
+  padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+  children: [
+   const Text('More', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+   const SizedBox(height: 4),
+   Text('Tools and settings', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12)),
+   const SizedBox(height: 14),
+   card(Column(children: [
+    ListTile(
+     leading: const Icon(Icons.insights_outlined),
+     title: const Text('Insights'),
+     subtitle: const Text('See income and expense charts'),
+     trailing: const Icon(Icons.chevron_right),
+     onTap: () => Navigator.push(context, MaterialPageRoute(
+      builder: (_) => Scaffold(
+       appBar: AppBar(title: const Text('Insights')),
+       body: stats(p),
+      ),
+     )),
+    ),
+    const Divider(height: 1),
+    SwitchListTile(
+     secondary: const Icon(Icons.dark_mode_outlined),
+     title: const Text('Dark appearance'),
+     value: p.darkMode,
+     onChanged: (_) => p.toggleTheme(),
+    ),
+   ])),
+   const SizedBox(height: 10),
+   ExpansionTile(
+    leading: const Icon(Icons.account_balance_wallet_outlined),
+    title: const Text('Accounts & wallets'),
+    subtitle: Text('${p.accounts.length} saved'),
+    children: [
+     ...p.accounts.map(simpleTile),
+     ListTile(leading: const Icon(Icons.add), title: const Text('Add account'), onTap: () => addSimple(p, 'Account')),
+    ],
+   ),
+   ExpansionTile(
+    leading: const Icon(Icons.trending_up_outlined),
+    title: const Text('Investments'),
+    subtitle: Text('${p.investments.length} saved'),
+    children: [
+     ...p.investments.map(simpleTile),
+     ListTile(leading: const Icon(Icons.add), title: const Text('Add investment'), onTap: () => addSimple(p, 'Investment')),
+    ],
+   ),
+   ExpansionTile(
+    leading: const Icon(Icons.event_note_outlined),
+    title: const Text('Bills & subscriptions'),
+    subtitle: Text('${p.bills.length} saved'),
+    children: [
+     ...p.bills.map(simpleTile),
+     ListTile(leading: const Icon(Icons.add), title: const Text('Add bill'), onTap: () => addSimple(p, 'Bill')),
+    ],
+   ),
+   heading('Backup & restore', '', null),
+   card(Column(children: [
+    ListTile(leading: const Icon(Icons.ios_share), title: const Text('Export backup'), onTap: () => exportBackup(p)),
+    ListTile(leading: const Icon(Icons.file_open_outlined), title: const Text('Import backup'), onTap: () => importBackup(p)),
+   ])),
+   const SizedBox(height: 12),
+   ListTile(
+    leading: const Icon(Icons.delete_outline, color: Colors.red),
+    title: const Text('Clear all data', style: TextStyle(color: Colors.red)),
+    subtitle: const Text('Remove all records from this device'),
+    onTap: () => clearData(p),
+   ),
+  ],
+ );
+ Widget metric(String label,String value) Widget metric(String label,String value)=>card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:TextStyle(color:Theme.of(context).hintColor,fontSize:10)),FittedBox(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13)))]));
  Widget card(Widget child)=>Card(child:Padding(padding:const EdgeInsets.all(14),child:child));
  Widget heading(String title,String action,VoidCallback? cb)=>Padding(padding:const EdgeInsets.only(top:14,bottom:6),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16)),if(action.isNotEmpty)TextButton(onPressed:cb,child:Text(action))]));
  Widget empty(String title,String sub,IconData icon)=>Padding(padding:const EdgeInsets.all(20),child:Column(children:[Icon(icon,size:32,color:Theme.of(context).hintColor),Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),Text(sub,textAlign:TextAlign.center,style:TextStyle(color:Theme.of(context).hintColor,fontSize:12))]));
