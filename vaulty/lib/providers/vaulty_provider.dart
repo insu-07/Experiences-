@@ -44,7 +44,7 @@ class VaultyProvider extends ChangeNotifier {
   FinanceTransaction? removeTransaction(String id) { final i=transactions.indexWhere((e)=>e.id==id); if(i<0)return null; final x=transactions.removeAt(i);save();return x; }
   void restoreTransaction(FinanceTransaction t) { transactions.insert(0,t);save(); }
   void addGoal(String name,double target,DateTime deadline) { goals.add(SavingsGoal(id:_uuid.v4(),name:name,target:target,saved:0,deadline:deadline,tasks:[]));save(); }
-  void deposit(String id,double amount) { final i=goals.indexWhere((e)=>e.id==id);if(i<0)return;final g=goals[i];goals[i]=SavingsGoal(id:g.id,name:g.name,target:g.target,saved:g.saved+amount,deadline:g.deadline,tasks:g.tasks);addTransaction(type:'income',amount:amount,category:'Goal deposit',note:g.name);save(); }
+  void deposit(String id,double amount) { final i=goals.indexWhere((e)=>e.id==id);if(i<0)return;final g=goals[i];goals[i]=SavingsGoal(id:g.id,name:g.name,target:g.target,saved:g.saved+amount,deadline:g.deadline,tasks:g.tasks);save(); }
   void addDebt(Map<String,dynamic> item){debts.add({...item,'id':_uuid.v4()});save();}
   void markDebtPaid(String id){final i=debts.indexWhere((e)=>e['id']==id);if(i>=0){debts[i]['status']='paid';save();}}
   void toggleTheme(){darkMode=!darkMode;save();}
