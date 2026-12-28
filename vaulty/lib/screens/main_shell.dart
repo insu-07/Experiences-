@@ -59,12 +59,70 @@ class _MainShellState extends State<MainShell>{
   ]);
  }
  Widget goalsTab(VaultyProvider p)=>ListView(padding:const EdgeInsets.all(16),children:[Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('Savings goals',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),FilledButton(onPressed:()=>addGoal(p),child:const Text('New goal'))]),if(p.goals.isEmpty)empty('No goals created','Set a target and deadline.',Icons.flag_outlined)else...p.goals.map((g)=>goalTile(g,p))]);
- Widget stats(VaultyProvider p){
-  final sums=<String,double>{};for(final t in p.transactions.where((t)=>t.type=='expense')){sums[t.category]=(sums[t.category]??0)+t.amount;}
-  final entries=sums.entries.toList();final palette=[Colors.teal,Colors.blue,Colors.orange,Colors.purple,Colors.pink,Colors.cyan];
-  final now=DateTime.now();final months=List.generate(6,(i){final d=DateTime(now.year,now.month-5+i);final xs=p.transactions.where((t)=>t.date.year==d.year&&t.date.month==d.month);return [xs.where((t)=>t.type=='income').fold<double>(0,(a,t)=>a+t.amount),xs.where((t)=>t.type=='expense').fold<double>(0,(a,t)=>a+t.amount)];});
-  final maxY=months.expand((e)=>e).fold<double>(100,(a,b)=>a>b?a:b)*1.2;
-  return ListView(padding:const EdgeInsets.all(16),children:[const Text('Insights',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Row(children:[Expanded(child:metric('Income',money(p.income))),Expanded(child:metric('Expenses',money(p.expenses)))]),heading('Expense breakdown','',null),card(entries.isEmpty?empty('No expense data','Add expenses to see breakdown.',Icons.pie_chart):SizedBox(height:210,child:PieChart(PieChartData(centerSpaceRadius:44,sections:[for(var i=0;i<entries.length;i++)PieChartSectionData(value:entries[i].value,color:palette[i%palette.length],title:entries[i].key,radius:40,titleStyle:const TextStyle(fontSize:9,color:Colors.white))])))),heading('Income vs expenses','6 months',null),card(SizedBox(height:210,child:BarChart(BarChartData(maxY:maxY,barGroups:[for(var i=0;i<6;i++)BarChartGroupData(x:i,barRods:[BarChartRodData(toY:months[i][0],color:Colors.teal,width:8),BarChartRodData(toY:months[i][1],color:Colors.pink,width:8)])],titlesData:FlTitlesData(rightTitles:const AxisTitles(sideTitles:SideTitles(showTitles:false)),topTitles:const AxisTitles(sideTitles:SideTitles(showTitles:false)))))),),metric('Net worth',money(p.netWorth)]);
+ Widget stats(VaultyProvider p) {
+  final sums = <String, double>{};
+  for (final t in p.transactions.where((t) => t.type == 'expense')) {
+    sums[t.category] = (sums[t.category] ?? 0) + t.amount;
+  }
+  final entries = sums.entries.toList();
+  final palette = [Colors.teal, Colors.blue, Colors.orange, Colors.purple, Colors.pink, Colors.cyan];
+  final now = DateTime.now();
+  final months = List.generate(6, (i) {
+    final d = DateTime(now.year, now.month - 5 + i);
+    final xs = p.transactions.where((t) => t.date.year == d.year && t.date.month == d.month);
+    final inc = xs.where((t) => t.type == 'income').fold<double>(0, (a, t) => a + t.amount);
+    final exp = xs.where((t) => t.type == 'expense').fold<double>(0, (a, t) => a + t.amount);
+    return [inc, exp];
+  });
+  final maxY = months.expand((e) => e).fold<double>(100, (a, b) => a > b ? a : b) * 1.2;
+  return ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      const Text('Insights', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+      Row(children: [
+        Expanded(child: metric('Income', money(p.income))),
+        Expanded(child: metric('Expenses', money(p.expenses))),
+      ]),
+      heading('Expense breakdown', '', null),
+      card(entries.isEmpty
+          ? empty('No expense data', 'Add expenses to see breakdown.', Icons.pie_chart)
+          : SizedBox(
+              height: 210,
+              child: PieChart(PieChartData(
+                centerSpaceRadius: 44,
+                sections: [
+                  for (var i = 0; i < entries.length; i++)
+                    PieChartSectionData(
+                      value: entries[i].value,
+                      color: palette[i % palette.length],
+                      title: entries[i].key,
+                      radius: 40,
+                      titleStyle: const TextStyle(fontSize: 9, color: Colors.white),
+                    ),
+                ],
+              )),
+            )),
+      heading('Income vs expenses', '6 months', null),
+      card(SizedBox(
+        height: 210,
+        child: BarChart(BarChartData(
+          maxY: maxY,
+          barGroups: [
+            for (var i = 0; i < 6; i++)
+              BarChartGroupData(x: i, barRods: [
+                BarChartRodData(toY: months[i][0], color: Colors.teal, width: 8),
+                BarChartRodData(toY: months[i][1], color: Colors.pink, width: 8),
+              ]),
+          ],
+          titlesData: const FlTitlesData(
+            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          ),
+        )),
+      )),
+      metric('Net worth', money(p.netWorth)),
+    ],
+  );
  }
  Widget more(VaultyProvider p)=>ListView(padding:const EdgeInsets.all(16),children:[const Text('More',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),heading('Accounts & wallets','Add',()=>addSimple(p,'Account')),...p.accounts.map(simpleTile),heading('Investments','Add',()=>addSimple(p,'Investment')),...p.investments.map(simpleTile),heading('Bills & subscriptions','Add',()=>addSimple(p,'Bill')),...p.bills.map(simpleTile),card(Column(children:[SwitchListTile(title:const Text('Dark appearance'),value:p.darkMode,onChanged:(_)=>p.toggleTheme()),ListTile(leading:const Icon(Icons.ios_share),title:const Text('Export JSON backup'),onTap:()=>exportBackup(p)),ListTile(leading:const Icon(Icons.file_open),title:const Text('Import JSON backup'),onTap:()=>importBackup(p)),ListTile(leading:const Icon(Icons.delete_forever,color:Colors.red),title:const Text('Clear all data',style:TextStyle(color:Colors.red)),onTap:()=>clearData(p))]))]);
  Widget metric(String label,String value)=>card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label,style:TextStyle(color:Theme.of(context).hintColor,fontSize:10)),FittedBox(child:Text(value,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13)))]));
