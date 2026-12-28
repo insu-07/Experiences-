@@ -20,7 +20,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
       Center(child:Container(width:42,height:4,decoration:BoxDecoration(color:Theme.of(context).dividerColor,borderRadius:BorderRadius.circular(4)))),
       const SizedBox(height:18),const Text('Quick add',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
       const SizedBox(height:14),
-      Wrap(spacing:7,children:[for(final t in ['expense','income','goal','debt']) ChoiceChip(label:Text({'expense':'Expense','income':'Income','goal':'Goal deposit','debt':'Debt / Loan'}[t]!),selected:_type==t,onSelected:(_)=>setState(()=>{_type=t;_category=t=='goal'&&p.goals.isNotEmpty?p.goals.first.id:t=='debt'?'payable':t=='income'?'Salary':'Food';}))]),
+      Wrap(spacing:7,children:[for(final t in ['expense','income','goal','debt']) ChoiceChip(label:Text({'expense':'Expense','income':'Income','goal':'Goal deposit','debt':'Debt / Loan'}[t]!),selected:_type==t,onSelected:(_)=>setState(() {_type=t;_category=t=='goal'&&p.goals.isNotEmpty?p.goals.first.id:t=='debt'?'payable':t=='income'?'Salary':'Food';}))]),
       const SizedBox(height:12),
       TextFormField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Amount (₹)',prefixText:'₹ '),validator:(v)=>double.tryParse(v??'')==null||double.parse(v!)<=0?'Enter a valid amount':null),
       const SizedBox(height:10),
