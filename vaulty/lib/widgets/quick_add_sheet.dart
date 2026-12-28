@@ -12,10 +12,17 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   final _form=GlobalKey<FormState>(); final _amount=TextEditingController(); final _note=TextEditingController();
   String _type='expense',_category='Food',_account='Cash'; DateTime _date=DateTime.now();
   @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context){
     final p=context.read<VaultyProvider>();
     final categories=_type=='income'?['Salary','Freelance','Business','Other']:['Travel','Food','Bills','Shopping','Health','Entertainment','Other'];
-    if(!categories.contains(_category))_category=categories.first;
+    if ((_type == 'income' || _type == 'expense') && !categories.contains(_category)) {\n      _category = categories.first;\n    }
     return SafeArea(child: Padding(padding: EdgeInsets.fromLTRB(20,12,20,MediaQuery.of(context).viewInsets.bottom+18),child: Form(key:_form,child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
       Center(child:Container(width:42,height:4,decoration:BoxDecoration(color:Theme.of(context).dividerColor,borderRadius:BorderRadius.circular(4)))),
       const SizedBox(height:18),const Text('Quick add',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
